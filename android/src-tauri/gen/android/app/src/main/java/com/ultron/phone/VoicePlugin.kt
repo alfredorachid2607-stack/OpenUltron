@@ -3,6 +3,9 @@ package com.ultron.phone
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -23,6 +26,7 @@ import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import androidx.core.content.ContextCompat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.ReaderException
@@ -74,8 +78,18 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
     @Volatile private var using: Voice? = null
     @Volatile private var onlineAgain = 0L // no internet: leave the online voices alone until then
     private val speaking = ConcurrentHashMap<String, Invoke>()
+    private var wakeReceiver: BroadcastReceiver? = null
 
     override fun load(webView: WebView) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                val event = JSObject()
+                event.put("text", intent?.getStringExtra(JarvisWakeService.EXTRA_TEXT).orEmpty())
+                trigger("wake", event)
+            }
+        }
+        ContextCompat.registerReceiver(activity, receiver, IntentFilter(JarvisWakeService.ACTION_WAKE), ContextCompat.RECEIVER_NOT_EXPORTED)
+        wakeReceiver = receiver
         tts = TextToSpeech(activity) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -236,6 +250,41 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
     private fun land(l: Locale) = runCatching { l.isO3Country }.getOrDefault(l.country)
 
     @Command
+    fun startWake(invoke: Invoke) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microphone", invoke, "wakeMicAnswered")
+            return
+        }
+        startWakeService(invoke)
+    }
+
+    @PermissionCallback
+    private fun wakeMicAnswered(invoke: Invoke) {
+        if (getPermissionState("microphone") == PermissionState.GRANTED) startWakeService(invoke)
+        else invoke.reject("Microphone permission is required for wake listening")
+    }
+
+    private fun startWakeService(invoke: Invoke) {
+        try {
+            val intent = Intent(activity, JarvisWakeService::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= 26) activity.startForegroundService(intent) else activity.startService(intent)
+            invoke.resolve()
+        } catch (e: Exception) {
+            invoke.reject("Could not start JARVIS background listening: " + e.message)
+        }
+    }
+
+    @Command
+    fun stopWake(invoke: Invoke) {
+        try {
+            activity.startService(Intent(activity, JarvisWakeService::class.java).setAction(JarvisWakeService.ACTION_STOP))
+            invoke.resolve()
+        } catch (e: Exception) {
+            invoke.reject("Could not stop JARVIS background listening: " + e.message)
+        }
+    }
+
+    @Command
     fun speak(invoke: Invoke) {
         val args = invoke.parseArgs(SpeakArgs::class.java)
         val t = tts
@@ -278,6 +327,8 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     override fun onDestroy() {
+        wakeReceiver?.let { runCatching { activity.unregisterReceiver(it) } }
+        wakeReceiver = null
         recognizer?.destroy()
         tts?.shutdown()
         super.onDestroy()
