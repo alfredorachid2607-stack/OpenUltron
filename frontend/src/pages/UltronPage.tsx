@@ -3,7 +3,7 @@ import type React from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
 import { authHeaders, fetchUltronDiagnostics, synthesizeSpeech, transcribeAudio } from '../lib/api';
-import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, LOOK_SAID, askedLook, lookCommand, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
+import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, onWakeCommand, startWakeService, stopWakeService, LOOK_SAID, askedLook, lookCommand, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
 import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
 import { isHindi, replyIn, replyLanguage } from '../lib/language';
 import { isBargeIn, isPastEcho, shouldBargeIn, STOP_WORDS } from '../lib/echo';
@@ -938,7 +938,9 @@ export function UltronPage() {
   /** Back to listening if the mic is live, else standby. */
   const resume = useCallback(() => {
     if (onPhone()) {
-      // Android: the phone's recognizer, one sentence at a time, while the mic is on.
+      // When hands-free is enabled, the native foreground service owns the microphone.
+      if (settingsRef.current.autoListen) return go('listening');
+      // Manual Android listening: one sentence at a time.
       if (!phoneEarsRef.current) return go('idle');
       go('listening');
       void listenOnce(settingsRef.current.lang).then(
@@ -1446,6 +1448,20 @@ export function UltronPage() {
     [interrupt, orbBeat, respond, resume],
   );
   heardRef.current = (said) => void handleHeard(said);
+
+  useEffect(() => {
+    if (!onPhone()) return;
+    let alive = true;
+    let remove: (() => void) | undefined;
+    void onWakeCommand((said) => heardRef.current(said)).then((off) => {
+      if (alive) remove = off;
+      else off();
+    }).catch((error) => console.warn('[jarvis] wake event listener unavailable:', error));
+    return () => {
+      alive = false;
+      remove?.();
+    };
+  }, []);
   bargeRef.current = () => {
     interrupt();
     resume();
@@ -1631,7 +1647,10 @@ export function UltronPage() {
     if (!next) {
       autoListenAttemptedRef.current = false;
       phoneEarsRef.current = false;
-      if (onPhone()) stopNative();
+      if (onPhone()) {
+        stopNative();
+        void stopWakeService().catch(() => undefined);
+      }
       if (streamRef.current || pcmRef.current) stopMic();
       go('idle');
       return;
@@ -1639,8 +1658,13 @@ export function UltronPage() {
     if (tour !== null || streamRef.current || phoneEarsRef.current) return;
     autoListenAttemptedRef.current = true;
     if (onPhone()) {
-      phoneEarsRef.current = true;
-      resume(); // Android asks for microphone permission on the first listen.
+      phoneEarsRef.current = false;
+      void startWakeService().then(() => go('listening')).catch((error) => {
+        update({ autoListen: false });
+        autoListenAttemptedRef.current = false;
+        go('idle');
+        setLog((l) => [...l, { role: 'system', text: 'Não foi possível iniciar a escuta em segundo plano: ' + String(error) }]);
+      });
     } else {
       void startMic();
     }
@@ -1649,34 +1673,34 @@ export function UltronPage() {
   useEffect(() => {
     if (!settings.autoListen) {
       autoListenAttemptedRef.current = false;
+      if (onPhone()) void stopWakeService().catch(() => undefined);
       return;
     }
     if (tour !== null || autoListenAttemptedRef.current || streamRef.current || phoneEarsRef.current) return;
     autoListenAttemptedRef.current = true;
     if (onPhone()) {
-      phoneEarsRef.current = true;
-      resume();
+      phoneEarsRef.current = false;
+      void startWakeService().then(() => go('listening')).catch((error) => {
+        update({ autoListen: false });
+        autoListenAttemptedRef.current = false;
+        go('idle');
+        setLog((l) => [...l, { role: 'system', text: 'Não foi possível iniciar a escuta em segundo plano: ' + String(error) }]);
+      });
     } else if (shouldAutoStartMic({ autoListen: true, tourOpen: false, onPhone: false, alreadyAttempted: false, micActive: false })) {
       void startMic();
     }
-  }, [settings.autoListen, tour, startMic, resume]);
+  }, [settings.autoListen, tour, startMic, go]);
 
-  // Keep the wake listener foreground-only; resume it when the app returns.
+  // The native foreground service keeps the wake listener alive when the screen turns off.
   useEffect(() => {
     if (!onPhone() || !settings.autoListen) return;
     const visibility = () => {
-      if (document.hidden) {
-        phoneEarsRef.current = false;
-        stopNative();
-        go('idle');
-      } else if (settingsRef.current.autoListen && !phoneEarsRef.current) {
-        phoneEarsRef.current = true;
-        resume();
-      }
+      if (document.hidden) go('idle');
+      else if (settingsRef.current.autoListen) go('listening');
     };
     document.addEventListener('visibilitychange', visibility);
     return () => document.removeEventListener('visibilitychange', visibility);
-  }, [settings.autoListen, go, resume]);
+  }, [settings.autoListen, go]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
