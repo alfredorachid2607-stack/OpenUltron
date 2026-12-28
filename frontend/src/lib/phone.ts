@@ -10,7 +10,7 @@
  * On the PC (browser HUD or desktop app) none of this applies: hub() is '' and
  * every call stays same-origin, exactly as before.
  */
-import { invoke } from '@tauri-apps/api/core';
+import { addPluginListener, invoke } from '@tauri-apps/api/core';
 import { authHeaders, isTauri } from './api';
 import { copyPcKeys, type Paid, type Provider } from './brain';
 import { parseTailnetAddress } from './qr';
@@ -176,6 +176,24 @@ export async function speakNative(text: string, lang: string, male: boolean, rat
 
 export function stopNative(): void {
   void invoke('plugin:ultronvoice|stop').catch(() => undefined);
+}
+
+/** Start/stop the user-visible Android microphone foreground service. */
+export async function startWakeService(): Promise<void> {
+  await invoke('plugin:ultronvoice|startWake');
+}
+
+export async function stopWakeService(): Promise<void> {
+  await invoke('plugin:ultronvoice|stopWake');
+}
+
+/** Receive a transcript only after the native service hears the JARVIS wake phrase. */
+export async function onWakeCommand(callback: (text: string) => void): Promise<() => void> {
+  const listener = await addPluginListener<{ text?: string }>('ultronvoice', 'wake', (event) => {
+    const text = event.text?.trim();
+    if (text) callback(text);
+  });
+  return () => { void listener.unregister(); };
 }
 
 /** The text of a QR code in the camera's picture, or ''. Only the middle square is read. */

@@ -9,7 +9,7 @@ import { lessons, unlearn, type Lesson } from '../lib/teach';
 /**
  * The phone's face: one living core, one line of large text, one glass dock in thumb
  * reach. Everything else (chat, activity, the PC's vitals) waits in a bottom sheet.
- * Only the layout lives here: UltronPage keeps the brain, voice and state for PC and phone.
+ * Only the layout lives here: JARVISPage keeps the brain, voice and state for PC and phone.
  */
 type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
 type Line = { role: 'user' | 'ultron' | 'system'; text: string };
@@ -30,12 +30,12 @@ export function useBack(open: boolean, closeTop: () => void) {
 
 function greeting(name: string) {
   const h = new Date().getHours();
-  return `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}${name ? `, ${name}` : ''}`;
+  return `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${name ? `, ${name}` : ''}`;
 }
 
 const TEACH = 'Let me teach you to ';
 
-/** What you taught Ultron, with every step it will do. Nothing to show: nothing on the screen. */
+/** What you taught JARVIS, with every step it will do. Nothing to show: nothing on the screen. */
 function Lessons({ onRun }: { onRun: (name: string) => void }) {
   const [list, setList] = useState<Lesson[]>([]);
   const load = () => void lessons().then(setList);
@@ -102,7 +102,7 @@ export function PhoneHud(p: {
   const waiting = phase === 'thinking' && !(last?.role === 'ultron' && last.text);
   const head = p.heard || (waiting ? asked : talked && reply ? reply : p.vision ? '' : greeting(p.callMe));
   const size = head.length < 70 ? 'l' : head.length < 190 ? 'm' : 's';
-  const state = { idle: 'Tap the core to talk', listening: 'Listening', thinking: p.local ? 'Thinking on this phone. The first answer takes the longest.' : 'Thinking', speaking: 'Speaking' }[phase];
+  const state = { idle: 'Toque no núcleo para falar', listening: 'Ouvindo', thinking: p.local ? 'Pensando neste celular. A primeira resposta demora um pouco.' : 'Pensando', speaking: 'Falando' }[phase];
   const busy = phase === 'thinking' || phase === 'speaking';
   const typed = !!p.draft.trim();
   const note = last?.role === 'system' ? last.text : p.waking ? 'The humanoid is loading. It needs the internet for that.' : '';
@@ -122,7 +122,7 @@ export function PhoneHud(p: {
 
       <header className="ph-top">
         <div className="ph-id">
-          <b>ULTRON</b>
+          <b>JARVIS</b>
           <span className={p.linked ? 'on' : ''}>{p.linked ? 'Linked to your PC' : 'Standalone'}</span>
         </div>
         <button className="ph-ico" onClick={p.onLook} aria-label={p.look === 'orb' ? 'Show the humanoid' : 'Show the orb'}>
@@ -168,8 +168,8 @@ export function PhoneHud(p: {
         <button type="button" className={`ph-ico ${p.pilot ? 'on' : ''}`} onClick={p.onPilot} aria-pressed={p.pilot} aria-label={p.pilot ? 'Switch Pilot off' : 'Switch Pilot on'}>
           <Crosshair size={22} />
         </button>
-        <label className="sr-only" htmlFor="ph-input">Message Ultron</label>
-        <input id="ph-input" value={p.draft} onChange={(e) => p.onDraft(e.target.value)} placeholder={p.pilot ? 'What should I do?' : p.vision ? 'Ask about this' : 'Ask Ultron'} autoComplete="off" enterKeyHint="send" />
+        <label className="sr-only" htmlFor="ph-input">Message JARVIS</label>
+        <input id="ph-input" value={p.draft} onChange={(e) => p.onDraft(e.target.value)} placeholder={p.pilot ? 'O que devo fazer?' : p.vision ? 'Pergunte sobre a imagem' : 'Pergunte ao JARVIS'} autoComplete="off" enterKeyHint="send" />
         {typed ? (
           <button type="submit" className="ph-go" aria-label="Send"><ArrowUp size={24} /></button>
         ) : (
@@ -197,7 +197,7 @@ export function PhoneHud(p: {
                 (log.length ? (
                   log.map((l, i) => <p key={i} className={`ph-msg ph-${l.role}`}>{l.text || '···'}</p>)
                 ) : (
-                  <p className="ph-empty">Your chats with Ultron show up here.</p>
+                  <p className="ph-empty">Suas conversas com o JARVIS aparecerão aqui.</p>
                 ))}
               {p.sheet === 'activity' && p.activity}
               {p.sheet === 'pc' && p.pc}
@@ -222,9 +222,9 @@ export function PhoneHud(p: {
               <p>Pilot needs Android 11 or newer.</p>
             ) : p.pilotCard === 'off' ? (
               <>
-                <p>First, allow it once: in Android’s Accessibility settings, open <b>Ultron Pilot</b> and switch it on. Then come back here.</p>
+                <p>First, allow it once: in Android’s Accessibility settings, open <b>JARVIS Pilot</b> and switch it on. Then come back here.</p>
                 <p className="ph-fine">Already on, or does Android say it’s malfunctioning? Switch it off and on again.</p>
-                <p className="ph-fine">Is it greyed out? Open Ultron’s App info in Android settings, tap the three dots, then “Allow restricted settings”.</p>
+                <p className="ph-fine">Is it greyed out? Open JARVIS’s App info in Android settings, tap the three dots, then “Allow restricted settings”.</p>
                 <button className="ph-start" onClick={() => void allowPilot()}>Open Android settings</button>
               </>
             ) : (
@@ -242,8 +242,8 @@ export function PhoneHud(p: {
 }
 
 const CSS = `
-.jv-phone{--text:#fff3f0;--muted:#cdaea9;--glass:rgba(34,12,12,.62);--edge:rgba(255,255,255,.13);--warm:#ff9a5a;--spring:cubic-bezier(.2,.9,.25,1.15);
-  background:#050102;font-family:"Geist Variable",Roboto,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.jv-phone{--text:#eafaff;--muted:#91b9c8;--glass:rgba(7,20,31,.68);--edge:rgba(105,228,255,.20);--warm:#f2c879;--spring:cubic-bezier(.2,.9,.25,1.15);
+  background:radial-gradient(ellipse at 50% 42%,#102b3b 0%,#07131f 48%,#02070d 100%);font-family:"Geist Variable",Roboto,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .jv-phone .jv-splash .jv-brand{font:300 30px/1 "Geist Variable",sans-serif;letter-spacing:.34em;margin-right:-.34em}
 .jv-phone .jv-splash .jv-sub{font-family:"Geist Variable",sans-serif}
 .jv-phone button:active{opacity:.65}
@@ -268,7 +268,7 @@ const CSS = `
 .ph-id span.on::before{border-color:#4be08a;background:#4be08a}
 .ph-ico{flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:none;color:var(--text);transition:background .2s,opacity .12s}
 .ph-ico.on{background:var(--text);color:#1a0505}
-.ph-dot{position:relative}.ph-dot::after{content:"";position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:color-mix(in srgb,var(--acc) 60%,var(--warm));box-shadow:0 0 0 2px #050102}
+.ph-dot{position:relative}.ph-dot::after{content:"";position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:color-mix(in srgb,var(--acc) 60%,var(--warm));box-shadow:0 0 0 2px #02070d}
 .ph-core{align-self:center;flex:0 1 auto;display:block;width:min(100vw,50dvh);aspect-ratio:1;min-height:0;margin:auto 0 0;padding:0;border:0;background:none;border-radius:50%}
 .ph-core .jv-canvas{position:absolute;inset:0;width:100%;height:100%}
 /* no taps: as it turns, the ring's square corners reach over the top buttons */
@@ -277,7 +277,7 @@ const CSS = `
 .jv-thinking .ph-core svg{opacity:.8}
 .jv-thinking .ph-core svg .arc{opacity:1;animation:jv-rot 1.3s linear infinite}
 .jv-look-humanoid .ph-core{opacity:0;flex:1 1 auto;height:0}
-.jv-look-humanoid .ph::after{content:"";position:absolute;inset:auto 0 0;height:52%;z-index:-1;background:linear-gradient(transparent,rgba(5,1,2,.92) 62%);pointer-events:none}
+.jv-look-humanoid .ph::after{content:"";position:absolute;inset:auto 0 0;height:52%;z-index:-1;background:linear-gradient(transparent,rgba(2,7,13,.94) 62%);pointer-events:none}
 .ph-say{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;padding:4px 26px 18px;margin-bottom:auto;text-align:center}
 .jv-look-humanoid .ph-say{margin-bottom:0}
 .ph-state{margin:0 0 10px;font-size:14px;color:var(--muted)}

@@ -30,8 +30,17 @@ export function shouldAutoStartMic({
 export function transcriptStandbyHint(autoListen: boolean, wakeWord: boolean): string {
   if (autoListen) {
     return wakeWord
-      ? 'Hands-free is on — say “Ultron”, then speak. You can also press Space or type below.'
+      ? 'Hands-free is on — say “JARVIS”, then speak. You can also press Space or type below.'
       : 'Hands-free is on — speak anytime without pressing Space. You can also type below.';
   }
   return 'Press Space, tap the core, or enable Hands-free to speak. You can also type below.';
+}
+
+
+/** Remove a wake phrase at the start of speech; null means no activation phrase was heard. */
+export function stripWakePhrase(text: string): string | null {
+  const match = text.trim().match(
+    /^(?:(?:(?:olá|ola|oi|ei|hey|hello|hi|ok|okay|alô|alo|acorda|acorde|wake up|wake|por favor)[,!.?]?\s+)*)(?:jarvis|jarvish|jarviss|jarvises)\b[,!.?]?\s*(.*)$/i,
+  );
+  return match ? match[1].trim() || 'Pode falar.' : null;
 }

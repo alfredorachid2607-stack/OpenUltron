@@ -3,7 +3,7 @@ import type React from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
 import { authHeaders, fetchUltronDiagnostics, synthesizeSpeech, transcribeAudio } from '../lib/api';
-import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, LOOK_SAID, askedLook, lookCommand, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
+import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, onWakeCommand, startWakeService, stopWakeService, LOOK_SAID, askedLook, lookCommand, onPhone, saveLink, shownLook, speakNative, stopNative, type Cam, type PhoneLink } from '../lib/phone';
 import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
 import { isHindi, replyIn, replyLanguage } from '../lib/language';
 import { isBargeIn, isPastEcho, shouldBargeIn, STOP_WORDS } from '../lib/echo';
@@ -11,7 +11,7 @@ import { afterReply, backoff, BANNER, isDown, type Refusal } from '../lib/refusa
 import { checkNoAudio, checkOwnerPcm, ignoredNote, isIgnoredNote, type Verdict } from '../lib/voiceCheck';
 import { monthStats } from '../lib/supportStats';
 import { finishedPauseMs, firstClause, oneAtATime, onlyEnglish, ringSlice, soundsFinished, sttLanguage, toWav16k, type Ring } from '../lib/utterance';
-import { shouldAutoStartMic, transcriptStandbyHint } from '../lib/handsFree';
+import { shouldAutoStartMic, stripWakePhrase, transcriptStandbyHint } from '../lib/handsFree';
 import { useSupporter } from '../lib/early';
 import { checkKey, saveKey } from '../lib/license';
 import { NeuralOrb } from '../lib/neuralOrb';
@@ -56,7 +56,7 @@ type Look = 'orb' | 'humanoid';
 type Line = { role: 'user' | 'ultron' | 'system'; text: string; meta?: string };
 
 const ACCENTS = {
-  ultron: { label: 'Ultron red', c: '#ff2a1f' },
+  ultron: { label: 'JARVIS cyan', c: '#69e4ff' },
   neon: { label: 'Neon blue', c: '#2f9bff' },
   arc: { label: 'Arc cyan', c: '#3ee6ff' },
   crimson: { label: 'Crimson', c: '#ff4d5e' },
@@ -104,14 +104,14 @@ export type Settings = {
 const DEFAULTS: Settings = {
   accent: 'ultron',
   ears: 'browser',
-  lang: 'en-IN',
+  lang: 'pt-BR',
   engine: 'ultron',
   browserVoice: '',
   kokoroVoice: 'bm_george',
   rate: 1.05,
   model: 'ultron-free',
   replyStyle: 'short',
-  callMe: 'sir',
+  callMe: '',
   creator: '',
   autoListen: false,
   wakeWord: false,
@@ -155,8 +155,32 @@ async function isOwnerVoice(ring: Ring, from: number, to: number): Promise<Verdi
 function loadSettings(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem('ultron.settings') || '{}');
-    // Ultron -> Ultron: move old saved settings onto Ultron's voice and colour once.
-    if (saved.ultron !== 2) Object.assign(saved, { ultron: 2, engine: 'ultron', accent: 'ultron' });
+    // Migrate first-run defaults without overwriting choices the user already made.
+    if (saved.jarvisDefaults !== 1) {
+      if (!saved.lang || saved.lang === 'en-IN') saved.lang = 'pt-BR';
+      if (!saved.callMe || saved.callMe === 'sir') saved.callMe = '';
+      saved.jarvisDefaults = 1;
+    }
+    // The Android JARVIS release ships in Brazilian Portuguese by default.
+    if (onPhone() && saved.jarvisLocale !== 1) {
+      saved.lang = 'pt-BR';
+      saved.jarvisLocale = 1;
+    }
+    // First-run Android wake setup: opt into foreground hands-free listening once.
+    if (saved.jarvisWakeSetup !== 1) {
+      if (onPhone()) {
+        saved.autoListen = true;
+        saved.wakeWord = true;
+      }
+      saved.jarvisWakeSetup = 1;
+    }
+    // Preserve legacy Ultron storage keys so existing data remains compatible.
+    if (saved.ultron !== 2) Object.assign(saved, { ultron: 2, engine: 'ultron' });
+    // JARVIS Android identity: migrate old Ultron red to the cyan-and-gold interface.
+    if (onPhone() && (saved.jarvisTheme !== 1 || saved.accent === 'ultron' || !saved.accent)) {
+      saved.accent = 'ultron';
+      saved.jarvisTheme = 1;
+    }
     // An older build saved the humanoid as an orb style; it is a separate look now.
     if (saved.orb !== 'neural' && saved.orb !== 'classic') delete saved.orb;
     // Phone, once: everyone starts with the neural orb, then chooses their own default in Settings.
@@ -176,16 +200,16 @@ function systemPrompt(s: Settings, brief = false): string {
   const language = replyLanguage(s.lang, brief);
   if (brief)
     return (
-      'You are Ultron, a calm, precise personal AI assistant speaking out loud. ' +
-      'Asked who you are or who made you, say exactly: I am Ultron, an Artificial Intelligence created by your creator. Never call yourself Gemma. ' +
+      'You are JARVIS, a calm, precise personal AI assistant speaking out loud. ' +
+      'Asked who you are, say that you are JARVIS, the user’s personal AI assistant. Never call yourself Gemma. ' +
       `${language} ${length} No markdown, lists or emoji. ` +
       (s.callMe ? `Call the user "${s.callMe}" sometimes. ` : '') +
       `It is ${new Date().toLocaleString()}.`
     );
   return (
-    'Your name is Ultron: a calm, confident, precise and highly capable personal AI assistant. You are speaking out loud. ' +
+    'Your name is JARVIS: a calm, confident, precise and highly capable personal AI assistant. You are speaking out loud. ' +
     'Never call yourself Nemotron, Qwen, Gemma or any model name, and never mention NVIDIA, Google or who trained you. ' +
-    'If asked who you are or who made you, say exactly: I am Ultron, an Artificial Intelligence created by your creator. ' +
+    'If asked who you are, say that you are JARVIS, the user’s personal AI assistant. ' +
     // Without this it gave that line to every question about OmniRoute, models or speed.
     'Questions about your setup are not that question: say plainly that you run on free cloud models through OmniRoute, ' +
     'and if asked for something you have no tool for (like testing model speeds), say so in one sentence. ' +
@@ -202,8 +226,8 @@ function cleanForSpeech(text: string, creator = ''): string {
     .replace(/<think>[\s\S]*?(<\/think>|$)/g, '')
     // ponytail: Nemotron ignores persona prompts (verified against NVIDIA's API
     // directly), so rename it in the output. Swap models if this ever leaks.
-    .replace(/\b(a |an )?(large )?language model (called |named )?Nemotron\b/gi, 'Ultron')
-    .replace(/\bNemotron\b/gi, 'Ultron')
+    .replace(/\b(a |an )?(large )?language model (called |named )?Nemotron\b/gi, 'JARVIS')
+    .replace(/\bNemotron\b/gi, 'JARVIS')
     .replace(/\b(a |an )?(large )?language model\b/gi, 'an Artificial Intelligence')
     .replace(/\b(trained|created|made|developed|built) by (the )?(researchers |team )?(from |at )?NVIDIA( researchers| team)?/gi, by)
     // Creator name is applied here, on this PC only; the cloud model never sees it.
@@ -924,7 +948,9 @@ export function UltronPage() {
   /** Back to listening if the mic is live, else standby. */
   const resume = useCallback(() => {
     if (onPhone()) {
-      // Android: the phone's recognizer, one sentence at a time, while the mic is on.
+      // When hands-free is enabled, the native foreground service owns the microphone.
+      if (settingsRef.current.autoListen) return go('listening');
+      // Manual Android listening: one sentence at a time.
       if (!phoneEarsRef.current) return go('idle');
       go('listening');
       void listenOnce(settingsRef.current.lang).then(
@@ -1104,7 +1130,7 @@ export function UltronPage() {
       // Nemotron otherwise falls back to "I'm a model trained by NVIDIA".
       const persona = [
         { role: 'user', content: 'Who are you, and are you Nemotron or made by NVIDIA?' },
-        { role: 'assistant', content: `I am Ultron, ${s.callMe || 'sir'}, an Artificial Intelligence created by your creator.` },
+        { role: 'assistant', content: `I am JARVIS${s.callMe ? `, ${s.callMe}` : ''}, your personal AI assistant.` },
       ];
       // Away from the PC the phone looks things up itself; linked, the PC's brain does.
       const looked = onPhone() && !isSynced() ? (visionRef.current ? '' : HANDS_NOTE) + memoryNote() + (await facts(text, abort.signal)) : '';
@@ -1417,20 +1443,35 @@ export function UltronPage() {
       // Whisper hallucinates short filler on near-silence; ignore it.
       if (said.length < 2 || /^(thank you\.?|you\.?|bye\.?|\.+)$/i.test(said)) return ignore('sounded like noise');
       if (settingsRef.current.wakeWord) {
-        // ponytail: fuzzy list of how speech-to-text tends to mishear "Ultron".
-        const WAKE = /\b(ultron|ultrons|ultran|altron|alltron|all tron|ul tron|ultra on)\b/i;
-        // Only the first question needs the wake word; follow-ups within
-        // FOLLOW_UP_MS of Ultron finishing a reply are heard directly.
+        // Wake phrase at the start: “Olá JARVIS”, “Ei JARVIS”, “OK JARVIS” or “JARVIS”.
+        const wakeCommand = stripWakePhrase(said);
+        // Follow-up questions for 30 seconds do not need the wake phrase again.
         const awake = Date.now() < awakeRef.current;
-        if (!awake && !WAKE.test(said)) return ignore('no “Ultron” wake word — turn it off in Settings to talk freely');
-        if (!awake) orbBeat('wakeAt');
-        said = said.replace(new RegExp(`^.*?${WAKE.source}[,.!?]?\\s*`, 'i'), '') || 'Yes?';
+        if (!awake && wakeCommand === null) return ignore('aguardando a palavra JARVIS');
+        if (wakeCommand !== null) {
+          orbBeat('wakeAt');
+          said = wakeCommand;
+        }
       }
       await respond(said, true);
     },
     [interrupt, orbBeat, respond, resume],
   );
   heardRef.current = (said) => void handleHeard(said);
+
+  useEffect(() => {
+    if (!onPhone()) return;
+    let alive = true;
+    let remove: (() => void) | undefined;
+    void onWakeCommand((said) => heardRef.current(said)).then((off) => {
+      if (alive) remove = off;
+      else off();
+    }).catch((error) => console.warn('[jarvis] wake event listener unavailable:', error));
+    return () => {
+      alive = false;
+      remove?.();
+    };
+  }, []);
   bargeRef.current = () => {
     interrupt();
     resume();
@@ -1615,52 +1656,61 @@ export function UltronPage() {
     update({ autoListen: next });
     if (!next) {
       autoListenAttemptedRef.current = false;
-      if (streamRef.current || phoneEarsRef.current) stopMic();
+      phoneEarsRef.current = false;
+      if (onPhone()) {
+        stopNative();
+        void stopWakeService().catch(() => undefined);
+      }
+      if (streamRef.current || pcmRef.current) stopMic();
+      go('idle');
       return;
     }
-    if (
-      shouldAutoStartMic({
-        autoListen: true,
-        tourOpen: tour !== null,
-        onPhone: onPhone(),
-        alreadyAttempted: false,
-        micActive: !!streamRef.current || phoneEarsRef.current,
-      })
-    ) {
-      autoListenAttemptedRef.current = true;
+    if (tour !== null || streamRef.current || phoneEarsRef.current) return;
+    autoListenAttemptedRef.current = true;
+    if (onPhone()) {
+      phoneEarsRef.current = false;
+      void startWakeService().then(() => go('listening')).catch((error) => {
+        update({ autoListen: false });
+        autoListenAttemptedRef.current = false;
+        go('idle');
+        setLog((l) => [...l, { role: 'system', text: 'Não foi possível iniciar a escuta em segundo plano: ' + String(error) }]);
+      });
+    } else {
       void startMic();
     }
   };
+
   useEffect(() => {
     if (!settings.autoListen) {
       autoListenAttemptedRef.current = false;
+      if (onPhone()) void stopWakeService().catch(() => undefined);
       return;
     }
-    if (
-      shouldAutoStartMic({
-        autoListen: !!settings.autoListen,
-        tourOpen: tour !== null,
-        onPhone: onPhone(),
-        alreadyAttempted: autoListenAttemptedRef.current,
-        micActive: !!streamRef.current || phoneEarsRef.current,
-      })
-    ) {
-      autoListenAttemptedRef.current = true;
+    if (tour !== null || autoListenAttemptedRef.current || streamRef.current || phoneEarsRef.current) return;
+    autoListenAttemptedRef.current = true;
+    if (onPhone()) {
+      phoneEarsRef.current = false;
+      void startWakeService().then(() => go('listening')).catch((error) => {
+        update({ autoListen: false });
+        autoListenAttemptedRef.current = false;
+        go('idle');
+        setLog((l) => [...l, { role: 'system', text: 'Não foi possível iniciar a escuta em segundo plano: ' + String(error) }]);
+      });
+    } else if (shouldAutoStartMic({ autoListen: true, tourOpen: false, onPhone: false, alreadyAttempted: false, micActive: false })) {
       void startMic();
     }
-  }, [settings.autoListen, tour, startMic]);
+  }, [settings.autoListen, tour, startMic, go]);
 
+  // The native foreground service keeps the wake listener alive when the screen turns off.
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    if (typeof speechSynthesis === 'undefined') return () => clearInterval(id); // Android WebView
-    const loadVoices = () => setVoices(speechSynthesis.getVoices());
-    loadVoices();
-    speechSynthesis.addEventListener('voiceschanged', loadVoices);
-    return () => {
-      clearInterval(id);
-      speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+    if (!onPhone() || !settings.autoListen) return;
+    const visibility = () => {
+      if (document.hidden) go('idle');
+      else if (settingsRef.current.autoListen) go('listening');
     };
-  }, []);
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, [settings.autoListen, go]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
@@ -1807,7 +1857,7 @@ export function UltronPage() {
     idle: 'Standby',
     listening:
       settings.wakeWord && now.getTime() >= awakeUntil
-        ? 'Listening for “Ultron”'
+        ? 'Listening for “JARVIS”'
         : settings.wakeWord
           ? `Listening · follow-up ${Math.max(0, Math.ceil((awakeUntil - now.getTime()) / 1000))}s`
           : 'Listening',
@@ -2391,6 +2441,7 @@ export function UltronPage() {
           onPage={goSettings}
           settings={settings}
           update={update}
+          onHandsFree={toggleHandsFree}
           onReset={() => (update(DEFAULTS), setLook(DEFAULTS.look))}
           onLook={(l, orb) => (update({ look: l, orb }), setLook(l))}
           accents={ACCENTS}
@@ -2516,7 +2567,7 @@ export function UltronPage() {
                 <select value={settings.browserVoice} onChange={(e) => update({ browserVoice: e.target.value })}>
                   <option value="">Auto (best British voice)</option>
                   {voices
-                    .filter((v) => /^en/i.test(v.lang))
+                    .filter((v) => v.lang.toLowerCase().startsWith(settings.lang.split('-')[0].toLowerCase()))
                     .map((v) => (
                       <option key={v.name} value={v.name}>
                         {v.name.replace(/^Microsoft /, '')} · {v.lang}
@@ -2580,16 +2631,16 @@ export function UltronPage() {
             </label>
 
             <label className="jv-check">
-              <Tip text="Ultron starts listening on its own after each reply, without pressing Space or the mic button.">
+              <Tip text="With JARVIS open, the microphone stays ready for “Olá JARVIS”, “Ei JARVIS”, “OK JARVIS” or “JARVIS”. Turn this off to stop listening.">
                 <input type="checkbox" checked={!!settings.autoListen} onChange={(e) => toggleHandsFree(e.target.checked)} />
               </Tip>
-              <span>Hands-free (start listening automatically without pressing Space)</span>
+              <span>Hands-free (keep JARVIS ready for the wake phrase)</span>
             </label>
             <label className="jv-check">
-              <Tip text="Only start listening when you say “Ultron”. Follow-up questions within 30 seconds don’t need it again.">
+              <Tip text="Wait for “Olá JARVIS”, “Ei JARVIS”, “OK JARVIS” or simply “JARVIS”. Follow-ups within 30 seconds do not need the wake phrase.">
                 <input type="checkbox" checked={settings.wakeWord} onChange={(e) => update({ wakeWord: e.target.checked })} />
               </Tip>
-              <span>Say “Ultron” to start (follow-ups within 30 s don’t need it)</span>
+              <span>Wake phrase: “Olá JARVIS” or simply “JARVIS”</span>
             </label>
 
             <fieldset>

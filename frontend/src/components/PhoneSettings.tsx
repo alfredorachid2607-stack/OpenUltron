@@ -19,18 +19,18 @@ const PARENT: Partial<Record<SettingsPage, SettingsPage>> = { gemma: 'ai', other
 export const pageBefore = (page: SettingsPage): SettingsPage | null => (page === 'menu' ? null : PARENT[page] ?? 'menu');
 
 const TITLES: Record<SettingsPage, string> = {
-  menu: 'Settings',
-  ai: 'AI and keys',
-  gemma: 'Gemma on this phone',
-  other: 'Another AI',
-  pc: 'Your PC',
-  voice: 'Voice and language',
-  talk: 'Conversation',
-  look: 'Look and theme',
-  support: 'Support Ultron',
-  about: 'About and help',
-  help: 'What you can say',
-  notes: 'What’s new',
+  menu: 'Configurações',
+  ai: 'IA e chaves',
+  gemma: 'Gemma neste celular',
+  other: 'Outra IA',
+  pc: 'Seu computador',
+  voice: 'Voz e idioma',
+  talk: 'Conversa',
+  look: 'Aparência e tema',
+  support: 'Apoiar o JARVIS',
+  about: 'Sobre e ajuda',
+  help: 'O que você pode dizer',
+  notes: 'Novidades',
 };
 const LANGS: Record<Settings['lang'], string> = {
   'en-IN': 'English (India)',
@@ -42,19 +42,19 @@ const LANGS: Record<Settings['lang'], string> = {
 };
 type LookId = Settings['orb'] | 'humanoid';
 const LOOKS: [LookId, string, string][] = [
-  ['neural', 'Neural orb', 'The red orb that reacts to everything. Ultron’s own'],
-  ['classic', 'Web orb', 'A glowing web. Lighter, for older phones'],
-  ['humanoid', 'Humanoid', 'The hologram, full screen'],
+  ['neural', 'Núcleo neural', 'Núcleo luminoso que reage às suas interações.'],
+  ['classic', 'Núcleo clássico', 'Visual em rede luminosa, mais leve para celulares antigos'],
+  ['humanoid', 'Holograma', 'Projeção em tela cheia'],
 ];
 const lookOf = (s: Settings): LookId => (s.look === 'humanoid' ? 'humanoid' : s.orb);
 const HELP: [title: string, text: string, say?: string][] = [
-  ['Talk to it', 'Tap the orb and speak, or type below.', 'What’s the weather in Pune?'],
-  ['Quick commands', 'Alarms, timers, music, volume, calls and opening apps work at once, without an AI key.', 'Set a timer for 10 minutes'],
-  ['Show it something', 'Tap the camera, point it at a menu, a plant or a page, and ask.', 'Translate this'],
-  ['Let it use your apps', 'Tap the crosshair and say the task. Pilot asks before it posts, sends, buys or deletes, and STOP ends it.', 'Open the calculator and work out 5 plus 4'],
-  ['Memory', 'It keeps what you tell it on this phone.', 'Remember that I park on level 3'],
-  ['Change the look', 'Tap the figure at the top, or say it.', 'Humanoid mode'],
-  ['With your PC', 'When it’s linked, your PC gets the commands. Add “on my phone” to do them here.', 'Set an alarm for 7 on my phone'],
+  ['Falar com o JARVIS', 'Toque no núcleo e fale, ou digite abaixo.', 'What’s the weather in Pune?'],
+  ['Comandos rápidos', 'Alarmes, temporizadores, música, volume e abertura de aplicativos funcionam sem chave de IA.', 'Set a timer for 10 minutes'],
+  ['Mostrar algo', 'Toque na câmera, aponte para um objeto ou texto e faça uma pergunta.', 'Translate this'],
+  ['Controlar aplicativos', 'Toque na mira e diga a tarefa. O Piloto pede confirmação antes de enviar, publicar, comprar ou excluir.', 'Abra a calculadora e calcule 5 mais 4'],
+  ['Memória', 'O JARVIS guarda neste celular as informações que você pedir para lembrar.', 'Remember that I park on level 3'],
+  ['Mudar a aparência', 'Toque no ícone no topo para alternar o visual.', 'Humanoid mode'],
+  ['Com seu computador', 'Quando estiver conectado, você pode enviar comandos ao computador ou dizer “no meu celular”.', 'Set an alarm for 7 on my phone'],
 ];
 
 type Props = {
@@ -79,6 +79,7 @@ type Props = {
   onKey: (key: string) => Promise<boolean>;
   onSupport: () => void;
   updates: UpdateState;
+  onHandsFree?: (on: boolean) => void;
 };
 
 export function PhoneSettings(p: Props) {
@@ -112,13 +113,13 @@ export function PhoneSettings(p: Props) {
               <Row icon={Monitor} name="Your PC" now={link.standalone ? 'Not used' : p.linked ? 'Linked' : link.address && link.key ? 'Not answering' : 'Not linked yet'} onClick={() => go('pc')} />
             </Card>
             <Card>
-              <Row icon={AudioLines} name="Voice and language" now={`${voiceName}, ${LANGS[s.lang]}`} onClick={() => go('voice')} />
-              <Row icon={MessageSquareText} name="Conversation" now={`${s.replyStyle === 'short' ? 'Short' : 'Detailed'} replies${s.callMe ? `, calls you ${s.callMe}` : ''}`} onClick={() => go('talk')} />
-              <Row icon={Palette} name="Look and theme" now={`${LOOKS.find(([l]) => l === lookOf(s))?.[1]}, ${p.accents[s.accent].label}`} onClick={() => go('look')} />
+              <Row icon={AudioLines} name="Voz e idioma" now={`${voiceName}, ${LANGS[s.lang]}`} onClick={() => go('voice')} />
+              <Row icon={MessageSquareText} name="Conversa" now={`${s.replyStyle === 'short' ? 'Short' : 'Detailed'} replies${s.callMe ? `, calls you ${s.callMe}` : ''}`} onClick={() => go('talk')} />
+              <Row icon={Palette} name="Aparência e tema" now={`${LOOKS.find(([l]) => l === lookOf(s))?.[1]}, ${p.accents[s.accent].label}`} onClick={() => go('look')} />
             </Card>
             <Card>
-              <Row icon={Heart} name="Support Ultron" now={p.supporter ? `Thank you, ${p.supporter.who}` : 'Ultron is free. Help keep it going'} onClick={() => go('support')} />
-              <Row icon={CircleHelp} name="About and help" now={found ? `Version ${found} is ready for you` : `Version ${version}`} dot={!!found} onClick={() => go('about')} />
+              <Row icon={Heart} name="Apoiar o JARVIS" now={p.supporter ? `Thank you, ${p.supporter.who}` : 'JARVIS is free. Help keep it going'} onClick={() => go('support')} />
+              <Row icon={CircleHelp} name="Sobre e ajuda" now={found ? `Version ${found} is ready for you` : `Version ${version}`} dot={!!found} onClick={() => go('about')} />
             </Card>
           </>
         )}
@@ -162,7 +163,7 @@ export function PhoneSettings(p: Props) {
               <label>
                 Voice engine
                 <select value={s.engine} onChange={(e) => update({ engine: e.target.value as Settings['engine'] })}>
-                  <option value="ultron">Ultron (deep, metallic)</option>
+                  <option value="ultron">JARVIS (deep, metallic)</option>
                   <option value="browser">Phone voice (instant)</option>
                   <option value="kokoro">Kokoro (your PC, about 3 s per sentence)</option>
                 </select>
@@ -174,8 +175,8 @@ export function PhoneSettings(p: Props) {
               <label>
                 Voice
                 <select value={s.browserVoice} onChange={(e) => update({ browserVoice: e.target.value })}>
-                  <option value="">Auto (best British voice)</option>
-                  {p.phoneVoices.filter((v) => /^en/i.test(v.lang)).map((v) => <option key={v.name} value={v.name}>{v.name} · {v.lang}</option>)}
+                  <option value="">Automatic (device voice)</option>
+                  {p.phoneVoices.filter((v) => v.lang.toLowerCase().startsWith(s.lang.split('-')[0].toLowerCase())).map((v) => <option key={v.name} value={v.name}>{v.name} · {v.lang}</option>)}
                 </select>
               </label>
             ) : (
@@ -191,7 +192,8 @@ export function PhoneSettings(p: Props) {
               <input type="range" min="0.7" max="1.5" step="0.05" value={s.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
             </label>
             <Card>
-              <Switch name="Say “Ultron” to start" now="Follow-ups within 30 seconds don’t need it" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
+              <Switch name="Say “JARVIS” to start" now="Use “Olá JARVIS”, “Ei JARVIS”, “OK JARVIS” or just “JARVIS”" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
+              <Switch name="Hands-free wake listening" now="Keeps listening with the screen off. A permanent Android notification shows the microphone is active; tap it to stop. No extra permission app is needed." on={s.autoListen} onFlip={(on) => p.onHandsFree ? p.onHandsFree(on) : update({ autoListen: on })} />
             </Card>
           </>
         )}
@@ -200,7 +202,7 @@ export function PhoneSettings(p: Props) {
           <>
             <Pick name="Replies" now={s.replyStyle} from={[['short', 'Short'], ['detailed', 'Detailed']]} onPick={(v) => update({ replyStyle: v })} />
             <label>
-              Ultron calls you
+              JARVIS calls you
               <input value={s.callMe} onChange={(e) => update({ callMe: e.target.value })} placeholder="sir" />
             </label>
             <label>
@@ -229,7 +231,7 @@ export function PhoneSettings(p: Props) {
                 ))}
               </Card>
             </fieldset>
-            <p className="jv-hint">Ultron opens with this one. Say “humanoid mode” or “orb mode”, or tap the figure at the top, to change it for now.</p>
+            <p className="jv-hint">JARVIS opens with this one. Say “humanoid mode” or “orb mode”, or tap the figure at the top, to change it for now.</p>
             <fieldset>
               <legend>Colour <output>{p.accents[s.accent].label}</output></legend>
               <div className="jv-swatches">
@@ -248,7 +250,7 @@ export function PhoneSettings(p: Props) {
             <UpdateRow s={p.updates} />
             <Card>
               <Row name="What’s new" now="What changed in each version" onClick={() => go('notes')} />
-              <Row name="What you can say" now="Examples for everything Ultron does" onClick={() => go('help')} />
+              <Row name="What you can say" now="Examples for everything JARVIS does" onClick={() => go('help')} />
             </Card>
             <Links from={[['problem', 'Report a problem', 'Opens GitHub. Never post your AI keys'], ['privacy', 'Privacy', 'What leaves your phone, and where it goes'], ['star', 'Source code', 'Open source, by Nitish and contributors']]} />
             <h3>Credits</h3>
@@ -366,8 +368,8 @@ function Support({ supporter, onKey, onSupport }: { supporter: Props['supporter'
   const [bad, setBad] = useState(false);
   return (
     <>
-      <p className="jv-hint">Ultron is free and open source. A small tip pays for the time that goes into it.</p>
-      <button className="jv-reset jv-go" onClick={onSupport}>Support Ultron</button>
+      <p className="jv-hint">JARVIS is free and open source. A small tip pays for the time that goes into it.</p>
+      <button className="jv-reset jv-go" onClick={onSupport}>Support JARVIS</button>
       {supporter ? (
         <p className="jv-hint">Thank you, {supporter.who}. New features reach you first{supporter.exp < '2090' ? `, until ${supporter.exp}` : ''}.</p>
       ) : (

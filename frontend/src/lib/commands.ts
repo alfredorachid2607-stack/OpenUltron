@@ -61,6 +61,18 @@ const PAGES: Record<string, string> = {
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 const RULES: Rule[] = [
+  // JARVIS voice shortcuts (Brazilian Portuguese).
+  ['(?:captura do alvo|capturar (?:a )?tela|tirar print|captura de tela|print da tela)', () => ({ action: 'screenshot' })],
+  ['(?:marque|marca) 42|(?:abra|abrir|abre) (?:o )?tiktok', () => ({ action: 'open', text: 'TikTok' })],
+  ['(?:ativar|ligar) (?:o )?raio laser|(?:ligue|acenda) (?:o )?raio laser', () => ({ action: 'torch', number: 1 })],
+  ['(?:desativar|desligar) (?:o )?raio laser|(?:apague|desligue) (?:o )?raio laser', () => ({ action: 'torch', number: 0 })],
+  ['(?:modo furtivo|ativar modo furtivo|protocolo furtivo)', () => ({ action: 'dnd' })],
+  ['(?:modo cinema|ativar modo cinema|protocolo cinema)', () => ({ action: 'cinema' })],
+  ['(?:estalar de dedos|estalo de dedos|desligar escuta|desativar escuta|desligar jarvis|desativar jarvis|desligar assistente)', () => ({ action: 'stopwake' })],
+  ['(?:protocolo de despertar|ativar protocolo de despertar)', (_m, now) => {
+    const at = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+    return { action: 'sleepalarm', hour: at.getHours(), minute: at.getMinutes(), text: 'JARVIS - Protocolo de despertar' };
+  }],
   [`(?:pause|stop|halt)(?: playing)? ${PIECE}|pause|stop playing`, () => ({ action: 'pause' })],
   [`(?:resume|continue|unpause)(?: playing)? ${PIECE}|play (?:some |the |my )?music`, () => ({ action: 'play' })],
   ['(?:(?:play|skip to|go to) )?(?:the )?next (?:song|track|video)|skip (?:this |the )?(?:song|track|video)', () => ({ action: 'next' })],
@@ -99,7 +111,7 @@ const RULES: Rule[] = [
 ];
 
 // Not \W: that also strips Hindi letters and vowel signs.
-const FILLER = /^[^\p{L}\p{M}\p{N}+]*((hey|ok|okay)\s+)?(ultron[\s,.!]+)?((please|can you|could you)\s+)*|([\s,]+(please|ultron|sir))*[^\p{L}\p{M}\p{N}%]*$/giu;
+const FILLER = /^[^\p{L}\p{M}\p{N}+]*((hey|ok|okay)\s+)?((?:jarvis|ultron)[\s,.!]+)?((please|can you|could you)\s+)*|([\s,]+(please|jarvis|ultron|sir))*[^\p{L}\p{M}\p{N}%]*$/giu;
 const ON_PHONE = /\s+(on|in) (my |the |this )?(phone|mobile)$/i;
 
 /** The command *said* is, or null when it is for the AI. *linked*: the PC does these, unless you say "on my phone". */
