@@ -137,6 +137,8 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
             "Modo cinema ativado. Volume em 35%. $dnd"
         }
         "sleepalarm" -> if (a.hour !in 0..23 || a.minute !in 0..59) null else {
+            if (audio.isMusicActive) key(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            PilotService.on?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
             val days = ArrayList<Int>((1..7).toList())
             go(Intent(AlarmClock.ACTION_SET_ALARM)
                 .putExtra(AlarmClock.EXTRA_HOUR, a.hour)
