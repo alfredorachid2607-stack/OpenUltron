@@ -62,6 +62,7 @@ const PAGES: Record<string, string> = {
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 const RULES: Rule[] = [
   // JARVIS voice shortcuts (Brazilian Portuguese).
+  ['(?:captura do alvo|capturar (?:a )?tela|tirar print|captura de tela|print da tela)', () => ({ action: 'screenshot' })],
   ['(?:marque|marca) 42|(?:abra|abrir|abre) (?:o )?tiktok', () => ({ action: 'open', text: 'TikTok' })],
   ['(?:ativar|ligar) (?:o )?raio laser|(?:ligue|acenda) (?:o )?raio laser', () => ({ action: 'torch', number: 1 })],
   ['(?:desativar|desligar) (?:o )?raio laser|(?:apague|desligue) (?:o )?raio laser', () => ({ action: 'torch', number: 0 })],
