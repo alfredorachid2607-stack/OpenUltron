@@ -2407,6 +2407,7 @@ export function UltronPage() {
           onPage={goSettings}
           settings={settings}
           update={update}
+          onHandsFree={toggleHandsFree}
           onReset={() => (update(DEFAULTS), setLook(DEFAULTS.look))}
           onLook={(l, orb) => (update({ look: l, orb }), setLook(l))}
           accents={ACCENTS}
