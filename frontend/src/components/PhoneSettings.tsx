@@ -174,8 +174,8 @@ export function PhoneSettings(p: Props) {
               <label>
                 Voice
                 <select value={s.browserVoice} onChange={(e) => update({ browserVoice: e.target.value })}>
-                  <option value="">Auto (best British voice)</option>
-                  {p.phoneVoices.filter((v) => /^en/i.test(v.lang)).map((v) => <option key={v.name} value={v.name}>{v.name} · {v.lang}</option>)}
+                  <option value="">Automatic (device voice)</option>
+                  {p.phoneVoices.filter((v) => v.lang.toLowerCase().startsWith(s.lang.split('-')[0].toLowerCase())).map((v) => <option key={v.name} value={v.name}>{v.name} · {v.lang}</option>)}
                 </select>
               </label>
             ) : (
@@ -191,7 +191,7 @@ export function PhoneSettings(p: Props) {
               <input type="range" min="0.7" max="1.5" step="0.05" value={s.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
             </label>
             <Card>
-              <Switch name="Say “Ultron” to start" now="Follow-ups within 30 seconds don’t need it" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
+              <Switch name="Say “JARVIS” to start" now="Follow-ups within 30 seconds don’t need it" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
             </Card>
           </>
         )}
@@ -200,7 +200,7 @@ export function PhoneSettings(p: Props) {
           <>
             <Pick name="Replies" now={s.replyStyle} from={[['short', 'Short'], ['detailed', 'Detailed']]} onPick={(v) => update({ replyStyle: v })} />
             <label>
-              Ultron calls you
+              JARVIS calls you
               <input value={s.callMe} onChange={(e) => update({ callMe: e.target.value })} placeholder="sir" />
             </label>
             <label>
