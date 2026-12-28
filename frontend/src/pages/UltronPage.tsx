@@ -161,6 +161,14 @@ function loadSettings(): Settings {
       if (!saved.callMe || saved.callMe === 'sir') saved.callMe = '';
       saved.jarvisDefaults = 1;
     }
+    // First-run Android wake setup: opt into foreground hands-free listening once.
+    if (saved.jarvisWakeSetup !== 1) {
+      if (onPhone()) {
+        saved.autoListen = true;
+        saved.wakeWord = true;
+      }
+      saved.jarvisWakeSetup = 1;
+    }
     // Preserve legacy Ultron storage keys so existing data remains compatible.
     if (saved.ultron !== 2) Object.assign(saved, { ultron: 2, engine: 'ultron', accent: 'ultron' });
     // An older build saved the humanoid as an orb style; it is a separate look now.
@@ -1652,6 +1660,23 @@ export function UltronPage() {
       void startMic();
     }
   }, [settings.autoListen, tour, startMic, resume]);
+
+  // Keep the wake listener foreground-only; resume it when the app returns.
+  useEffect(() => {
+    if (!onPhone() || !settings.autoListen) return;
+    const visibility = () => {
+      if (document.hidden) {
+        phoneEarsRef.current = false;
+        stopNative();
+        go('idle');
+      } else if (settingsRef.current.autoListen && !phoneEarsRef.current) {
+        phoneEarsRef.current = true;
+        resume();
+      }
+    };
+    document.addEventListener('visibilitychange', visibility);
+    return () => document.removeEventListener('visibilitychange', visibility);
+  }, [settings.autoListen, go, resume]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
