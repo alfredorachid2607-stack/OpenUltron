@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { shouldAutoStartMic, transcriptStandbyHint } from './handsFree';
+import { shouldAutoStartMic, stripWakePhrase, transcriptStandbyHint } from './handsFree';
 
 describe('shouldAutoStartMic', () => {
   const ready = {
@@ -53,5 +53,23 @@ describe('transcriptStandbyHint', () => {
     const hint = transcriptStandbyHint(true, true);
     expect(hint).toContain('Hands-free is on');
     expect(hint).toContain('JARVIS');
+  });
+});
+
+
+describe('stripWakePhrase', () => {
+  it.each([
+    ['Olá JARVIS', 'Pode falar.'],
+    ['Oi, Jarvis, que horas são?', 'que horas são?'],
+    ['Ei JARVIS abre a câmera', 'abre a câmera'],
+    ['OK JARVIS, acenda a lanterna', 'acenda a lanterna'],
+    ['Hey Jarvis, open settings', 'open settings'],
+    ['Jarvis', 'Pode falar.'],
+  ])('recognizes %s', (spoken, expected) => {
+    expect(stripWakePhrase(spoken)).toBe(expected);
+  });
+
+  it('does not activate when JARVIS is mentioned in the middle', () => {
+    expect(stripWakePhrase('quero falar com JARVIS agora')).toBeNull();
   });
 });
