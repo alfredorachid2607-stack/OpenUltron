@@ -72,7 +72,7 @@ jobs:
 
       - name: Build Android APK
         working-directory: android
-        run: ../frontend/node_modules/.bin/tauri android build --apk --debug --target aarch64
+        run: ../frontend/node_modules/.bin/tauri android build --apk --release --target aarch64
 
       - name: Verify APK signature and alignment
         run: |
@@ -84,7 +84,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-Android-debug
+          name: JARVIS-Android-release-test
           path: android/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
