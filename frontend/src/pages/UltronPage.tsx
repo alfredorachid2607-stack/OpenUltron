@@ -161,6 +161,11 @@ function loadSettings(): Settings {
       if (!saved.callMe || saved.callMe === 'sir') saved.callMe = '';
       saved.jarvisDefaults = 1;
     }
+    // The Android JARVIS release ships in Brazilian Portuguese by default.
+    if (onPhone() && saved.jarvisLocale !== 1) {
+      saved.lang = 'pt-BR';
+      saved.jarvisLocale = 1;
+    }
     // First-run Android wake setup: opt into foreground hands-free listening once.
     if (saved.jarvisWakeSetup !== 1) {
       if (onPhone()) {
