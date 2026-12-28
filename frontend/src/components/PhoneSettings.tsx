@@ -79,6 +79,7 @@ type Props = {
   onKey: (key: string) => Promise<boolean>;
   onSupport: () => void;
   updates: UpdateState;
+  onHandsFree?: (on: boolean) => void;
 };
 
 export function PhoneSettings(p: Props) {
@@ -191,7 +192,8 @@ export function PhoneSettings(p: Props) {
               <input type="range" min="0.7" max="1.5" step="0.05" value={s.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
             </label>
             <Card>
-              <Switch name="Say “JARVIS” to start" now="Follow-ups within 30 seconds don’t need it" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
+              <Switch name="Say “JARVIS” to start" now="Use “Olá JARVIS”, “Ei JARVIS”, “OK JARVIS” or just “JARVIS”" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
+              <Switch name="Hands-free wake listening" now="Keep the microphone ready while JARVIS is open. Android asks for microphone permission." on={s.autoListen} onFlip={(on) => p.onHandsFree ? p.onHandsFree(on) : update({ autoListen: on })} />
             </Card>
           </>
         )}
