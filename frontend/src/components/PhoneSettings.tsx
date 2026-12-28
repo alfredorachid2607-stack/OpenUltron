@@ -51,7 +51,7 @@ const HELP: [title: string, text: string, say?: string][] = [
   ['Falar com o JARVIS', 'Toque no núcleo e fale, ou digite abaixo.', 'What’s the weather in Pune?'],
   ['Comandos rápidos', 'Alarmes, temporizadores, música, volume e abertura de aplicativos funcionam sem chave de IA.', 'Set a timer for 10 minutes'],
   ['Mostrar algo', 'Toque na câmera, aponte para um objeto ou texto e faça uma pergunta.', 'Translate this'],
-  ['Controlar aplicativos', 'Toque na mira e diga a tarefa. O Piloto pede confirmação antes de enviar, publicar, comprar ou excluir.'], 'Open the calculator and work out 5 plus 4'],
+  ['Controlar aplicativos', 'Toque na mira e diga a tarefa. O Piloto pede confirmação antes de enviar, publicar, comprar ou excluir.', 'Abra a calculadora e calcule 5 mais 4'],
   ['Memória', 'O JARVIS guarda neste celular as informações que você pedir para lembrar.', 'Remember that I park on level 3'],
   ['Mudar a aparência', 'Toque no ícone no topo para alternar o visual.', 'Humanoid mode'],
   ['Com seu computador', 'Quando estiver conectado, você pode enviar comandos ao computador ou dizer “no meu celular”.', 'Set an alarm for 7 on my phone'],
