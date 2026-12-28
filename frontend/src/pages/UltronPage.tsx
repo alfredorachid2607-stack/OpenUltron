@@ -155,7 +155,13 @@ async function isOwnerVoice(ring: Ring, from: number, to: number): Promise<Verdi
 function loadSettings(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem('ultron.settings') || '{}');
-    // Ultron -> Ultron: move old saved settings onto Ultron's voice and colour once.
+    // Migrate first-run defaults without overwriting choices the user already made.
+    if (saved.jarvisDefaults !== 1) {
+      if (!saved.lang || saved.lang === 'en-IN') saved.lang = 'pt-BR';
+      if (!saved.callMe || saved.callMe === 'sir') saved.callMe = '';
+      saved.jarvisDefaults = 1;
+    }
+    // Preserve legacy Ultron storage keys so existing data remains compatible.
     if (saved.ultron !== 2) Object.assign(saved, { ultron: 2, engine: 'ultron', accent: 'ultron' });
     // An older build saved the humanoid as an orb style; it is a separate look now.
     if (saved.orb !== 'neural' && saved.orb !== 'classic') delete saved.orb;
