@@ -2,6 +2,7 @@ package com.ultron.phone
 
 import android.app.Activity
 import android.app.SearchManager
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -128,6 +129,26 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
         "quieter" -> { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); "Quieter." }
         "volume" -> if (a.number !in 0..100) null else volume(a.number)
         "torch" -> torch(a.number == 1)
+        "dnd" -> doNotDisturb(true)
+        "cinema" -> {
+            volume(35)
+            val dnd = doNotDisturb(true)
+            "Modo cinema ativado. Volume em 35%. $dnd"
+        }
+        "sleepalarm" -> if (a.hour !in 0..23 || a.minute !in 0..59) null else {
+            val days = ArrayList<Int>((1..7).toList())
+            go(Intent(AlarmClock.ACTION_SET_ALARM)
+                .putExtra(AlarmClock.EXTRA_HOUR, a.hour)
+                .putExtra(AlarmClock.EXTRA_MINUTES, a.minute)
+                .putExtra(AlarmClock.EXTRA_MESSAGE, "JARVIS - Protocolo de despertar")
+                .putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, days)
+                .putExtra(AlarmClock.EXTRA_SKIP_UI, true))
+            "Protocolo de despertar ativado. Alarme diário às ${clock(a.hour, a.minute)} para garantir pelo menos oito horas."
+        }
+        "stopwake" -> {
+            activity.stopService(Intent(activity, JarvisWakeService::class.java))
+            "Escuta do JARVIS desligada."
+        }
         "battery" -> battery()
         // The dialer opens with the number: you press call.
         "call" -> if (!Regex("""\+?\d{3,15}""").matches(a.text)) null else { go(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", a.text, null))); "Press call when you're ready." }
@@ -185,6 +206,16 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
+    private fun doNotDisturb(on: Boolean): String {
+        val manager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!manager.isNotificationPolicyAccessGranted) {
+            go(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            return "Preciso que você autorize o JARVIS a controlar o Não Perturbe nessa tela."
+        }
+        manager.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_NONE else NotificationManager.INTERRUPTION_FILTER_ALL)
+        return if (on) "Não Perturbe ativado." else "Não Perturbe desativado."
+    }
+
     private fun battery(): String {
         val b = activity.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         return "Your battery is at ${b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)} percent${if (b.isCharging) ", and charging" else ""}."
@@ -222,7 +253,7 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
     }
 }
 
-private val CLOCK = setOf("alarm", "timer", "remindat", "remindin")
+private val CLOCK = setOf("alarm", "timer", "remindat", "remindin", "sleepalarm")
 
 /** The alarm that stands in for a timer: whole minutes, never early. Null when an alarm can't: under a minute, or a day away. */
 internal fun alarmFor(now: Calendar, seconds: Int): Pair<Int, Int>? {
