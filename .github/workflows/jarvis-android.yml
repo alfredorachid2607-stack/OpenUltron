@@ -19,12 +19,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: jarvis-android-${{ github.ref }}
+  group: jarvis-android-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Check out JARVIS source
         uses: actions/checkout@v7
