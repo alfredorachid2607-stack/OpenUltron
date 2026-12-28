@@ -68,7 +68,7 @@ const RULES: Rule[] = [
   ['(?:desativar|desligar) (?:o )?raio laser|(?:apague|desligue) (?:o )?raio laser', () => ({ action: 'torch', number: 0 })],
   ['(?:modo furtivo|ativar modo furtivo|protocolo furtivo)', () => ({ action: 'dnd' })],
   ['(?:modo cinema|ativar modo cinema|protocolo cinema)', () => ({ action: 'cinema' })],
-  ['(?:estalar de dedos|estalo de dedos|desligar escuta|desativar escuta)', () => ({ action: 'stopwake' })],
+  ['(?:estalar de dedos|estalo de dedos|desligar escuta|desativar escuta|desligar jarvis|desativar jarvis|desligar assistente)', () => ({ action: 'stopwake' })],
   ['(?:protocolo de despertar|ativar protocolo de despertar)', (_m, now) => {
     const at = new Date(now.getTime() + 8 * 60 * 60 * 1000);
     return { action: 'sleepalarm', hour: at.getHours(), minute: at.getMinutes(), text: 'JARVIS - Protocolo de despertar' };
