@@ -39,6 +39,8 @@ android {
             }
         }
         getByName("release") {
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
             optimization {
                enable = true
             }
