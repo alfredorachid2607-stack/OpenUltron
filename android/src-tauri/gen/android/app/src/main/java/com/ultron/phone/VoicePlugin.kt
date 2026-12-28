@@ -64,7 +64,10 @@ class QrArgs {
  * Nothing here talks to the network itself; Android's recognizer may.
  */
 @TauriPlugin(
-    permissions = [Permission(strings = [Manifest.permission.RECORD_AUDIO], alias = "microphone")]
+    permissions = [
+        Permission(strings = [Manifest.permission.RECORD_AUDIO], alias = "microphone"),
+        Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = "notifications")
+    ]
 )
 class VoicePlugin(private val activity: Activity) : Plugin(activity) {
     private var recognizer: SpeechRecognizer? = null
@@ -255,13 +258,27 @@ class VoicePlugin(private val activity: Activity) : Plugin(activity) {
             requestPermissionForAlias("microphone", invoke, "wakeMicAnswered")
             return
         }
-        startWakeService(invoke)
+        requestWakeNotificationsOrStart(invoke)
     }
 
     @PermissionCallback
     private fun wakeMicAnswered(invoke: Invoke) {
-        if (getPermissionState("microphone") == PermissionState.GRANTED) startWakeService(invoke)
+        if (getPermissionState("microphone") == PermissionState.GRANTED) requestWakeNotificationsOrStart(invoke)
         else invoke.reject("Microphone permission is required for wake listening")
+    }
+
+    private fun requestWakeNotificationsOrStart(invoke: Invoke) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
+            requestPermissionForAlias("notifications", invoke, "wakeNotificationsAnswered")
+            return
+        }
+        startWakeService(invoke)
+    }
+
+    @PermissionCallback
+    private fun wakeNotificationsAnswered(invoke: Invoke) {
+        if (android.os.Build.VERSION.SDK_INT < 33 || getPermissionState("notifications") == PermissionState.GRANTED) startWakeService(invoke)
+        else invoke.reject("Notification permission is required to show the microphone listening status")
     }
 
     private fun startWakeService(invoke: Invoke) {
