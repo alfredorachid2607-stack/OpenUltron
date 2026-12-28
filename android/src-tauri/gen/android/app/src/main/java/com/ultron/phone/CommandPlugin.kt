@@ -129,6 +129,7 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
         "quieter" -> { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); "Quieter." }
         "volume" -> if (a.number !in 0..100) null else volume(a.number)
         "torch" -> torch(a.number == 1)
+        "screenshot" -> screenshot()
         "dnd" -> doNotDisturb(true)
         "cinema" -> {
             volume(35)
@@ -204,6 +205,13 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
         } catch (_: Exception) {
             "The camera is busy, so I can't switch the flashlight."
         }
+    }
+
+    private fun screenshot(): String {
+        val service = PilotService.on
+        if (service == null) return "Para capturar a tela, ative o serviço Piloto em Configurações do Android > Acessibilidade."
+        val ok = if (android.os.Build.VERSION.SDK_INT >= 28) service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) else false
+        return if (ok) "Captura de tela solicitada." else "O Android não permitiu capturar a tela agora."
     }
 
     private fun doNotDisturb(on: Boolean): String {
