@@ -35,3 +35,12 @@ export function transcriptStandbyHint(autoListen: boolean, wakeWord: boolean): s
   }
   return 'Press Space, tap the core, or enable Hands-free to speak. You can also type below.';
 }
+
+
+/** Remove a wake phrase at the start of speech; null means no activation phrase was heard. */
+export function stripWakePhrase(text: string): string | null {
+  const match = text.trim().match(
+    /^(?:(?:(?:olá|ola|oi|ei|hey|hello|hi|ok|okay|alô|alo|acorda|acorde|wake up|wake|por favor)[,!.?]?\s+)*)(?:jarvis|jarvish|jarviss|jarvises)\b[,!.?]?\s*(.*)$/i,
+  );
+  return match ? match[1].trim() || 'Pode falar.' : null;
+}
