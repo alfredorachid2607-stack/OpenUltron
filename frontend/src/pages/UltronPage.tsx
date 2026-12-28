@@ -104,14 +104,14 @@ export type Settings = {
 const DEFAULTS: Settings = {
   accent: 'ultron',
   ears: 'browser',
-  lang: 'en-IN',
+  lang: 'pt-BR',
   engine: 'ultron',
   browserVoice: '',
   kokoroVoice: 'bm_george',
   rate: 1.05,
   model: 'ultron-free',
   replyStyle: 'short',
-  callMe: 'sir',
+  callMe: '',
   creator: '',
   autoListen: false,
   wakeWord: false,
@@ -176,16 +176,16 @@ function systemPrompt(s: Settings, brief = false): string {
   const language = replyLanguage(s.lang, brief);
   if (brief)
     return (
-      'You are Ultron, a calm, precise personal AI assistant speaking out loud. ' +
-      'Asked who you are or who made you, say exactly: I am Ultron, an Artificial Intelligence created by your creator. Never call yourself Gemma. ' +
+      'You are JARVIS, a calm, precise personal AI assistant speaking out loud. ' +
+      'Asked who you are, say that you are JARVIS, the user’s personal AI assistant. Never call yourself Gemma. ' +
       `${language} ${length} No markdown, lists or emoji. ` +
       (s.callMe ? `Call the user "${s.callMe}" sometimes. ` : '') +
       `It is ${new Date().toLocaleString()}.`
     );
   return (
-    'Your name is Ultron: a calm, confident, precise and highly capable personal AI assistant. You are speaking out loud. ' +
+    'Your name is JARVIS: a calm, confident, precise and highly capable personal AI assistant. You are speaking out loud. ' +
     'Never call yourself Nemotron, Qwen, Gemma or any model name, and never mention NVIDIA, Google or who trained you. ' +
-    'If asked who you are or who made you, say exactly: I am Ultron, an Artificial Intelligence created by your creator. ' +
+    'If asked who you are, say that you are JARVIS, the user’s personal AI assistant. ' +
     // Without this it gave that line to every question about OmniRoute, models or speed.
     'Questions about your setup are not that question: say plainly that you run on free cloud models through OmniRoute, ' +
     'and if asked for something you have no tool for (like testing model speeds), say so in one sentence. ' +
@@ -1104,7 +1104,7 @@ export function UltronPage() {
       // Nemotron otherwise falls back to "I'm a model trained by NVIDIA".
       const persona = [
         { role: 'user', content: 'Who are you, and are you Nemotron or made by NVIDIA?' },
-        { role: 'assistant', content: `I am Ultron, ${s.callMe || 'sir'}, an Artificial Intelligence created by your creator.` },
+        { role: 'assistant', content: `I am JARVIS${s.callMe ? `, ${s.callMe}` : ''}, your personal AI assistant.` },
       ];
       // Away from the PC the phone looks things up itself; linked, the PC's brain does.
       const looked = onPhone() && !isSynced() ? (visionRef.current ? '' : HANDS_NOTE) + memoryNote() + (await facts(text, abort.signal)) : '';
@@ -1422,7 +1422,7 @@ export function UltronPage() {
         // Only the first question needs the wake word; follow-ups within
         // FOLLOW_UP_MS of Ultron finishing a reply are heard directly.
         const awake = Date.now() < awakeRef.current;
-        if (!awake && !WAKE.test(said)) return ignore('no “Ultron” wake word — turn it off in Settings to talk freely');
+        if (!awake && !WAKE.test(said)) return ignore('no “JARVIS” wake word — turn it off in Settings to talk freely');
         if (!awake) orbBeat('wakeAt');
         said = said.replace(new RegExp(`^.*?${WAKE.source}[,.!?]?\\s*`, 'i'), '') || 'Yes?';
       }
@@ -1807,7 +1807,7 @@ export function UltronPage() {
     idle: 'Standby',
     listening:
       settings.wakeWord && now.getTime() >= awakeUntil
-        ? 'Listening for “Ultron”'
+        ? 'Listening for “JARVIS”'
         : settings.wakeWord
           ? `Listening · follow-up ${Math.max(0, Math.ceil((awakeUntil - now.getTime()) / 1000))}s`
           : 'Listening',
