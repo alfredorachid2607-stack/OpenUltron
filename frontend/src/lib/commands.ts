@@ -61,6 +61,17 @@ const PAGES: Record<string, string> = {
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 const RULES: Rule[] = [
+  // JARVIS voice shortcuts (Brazilian Portuguese).
+  ['(?:marque|marca) 42|(?:abra|abrir|abre) (?:o )?tiktok', () => ({ action: 'open', text: 'TikTok' })],
+  ['(?:ativar|ligar) (?:o )?raio laser|(?:ligue|acenda) (?:o )?raio laser', () => ({ action: 'torch', number: 1 })],
+  ['(?:desativar|desligar) (?:o )?raio laser|(?:apague|desligue) (?:o )?raio laser', () => ({ action: 'torch', number: 0 })],
+  ['(?:modo furtivo|ativar modo furtivo|protocolo furtivo)', () => ({ action: 'dnd' })],
+  ['(?:modo cinema|ativar modo cinema|protocolo cinema)', () => ({ action: 'cinema' })],
+  ['(?:estalar de dedos|estalo de dedos|desligar escuta|desativar escuta)', () => ({ action: 'stopwake' })],
+  ['(?:protocolo de despertar|ativar protocolo de despertar)', (_m, now) => {
+    const at = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+    return { action: 'sleepalarm', hour: at.getHours(), minute: at.getMinutes(), text: 'JARVIS - Protocolo de despertar' };
+  }],
   [`(?:pause|stop|halt)(?: playing)? ${PIECE}|pause|stop playing`, () => ({ action: 'pause' })],
   [`(?:resume|continue|unpause)(?: playing)? ${PIECE}|play (?:some |the |my )?music`, () => ({ action: 'play' })],
   ['(?:(?:play|skip to|go to) )?(?:the )?next (?:song|track|video)|skip (?:this |the )?(?:song|track|video)', () => ({ action: 'next' })],
