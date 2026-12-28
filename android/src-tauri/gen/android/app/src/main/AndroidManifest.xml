@@ -48,6 +48,12 @@
             </intent-filter>
         </activity>
 
+        <!-- JARVIS wake listener: user-started foreground microphone service. -->
+        <service
+            android:name=".JarvisWakeService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <!-- Pilot: off until you switch it on in Android's Accessibility settings. Only Android can start it. -->
         <service
             android:name=".PilotService"
