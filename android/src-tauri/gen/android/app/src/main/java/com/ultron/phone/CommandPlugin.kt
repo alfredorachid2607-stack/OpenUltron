@@ -59,8 +59,8 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun run(invoke: Invoke) {
         val a = invoke.parseArgs(CommandArgs::class.java)
-        val said = try { act(a) } catch (_: ActivityNotFoundException) { if (a.action in CLOCK) "Your clock app doesn't let me set that. Please set it there yourself." else null }
-            catch (_: SecurityException) { "Your phone didn't allow that." }
+        val said = try { act(a) } catch (_: ActivityNotFoundException) { if (a.action in CLOCK) "O aplicativo Relógio não permitiu configurar o alarme. Configure-o por lá." else null }
+            catch (_: SecurityException) { "O Android não permitiu executar esse comando." }
         val answer = { text: String? -> invoke.resolve(JSObject().apply { if (text != null) put("said", text) }) }
         val sound = when (a.action) { "play", "next", "previous" -> true; "pause" -> false; else -> null }
         if (said == null || sound == null || said == SILENT) return answer(said)
@@ -125,8 +125,8 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
         "play" -> { key(KeyEvent.KEYCODE_MEDIA_PLAY); "Playing." }
         "next" -> { key(KeyEvent.KEYCODE_MEDIA_NEXT); "Next one." }
         "previous" -> { key(KeyEvent.KEYCODE_MEDIA_PREVIOUS); "The one before." }
-        "louder" -> { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI); "Louder." }
-        "quieter" -> { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); "Quieter." }
+        "louder" -> { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI); "Aumentei o volume." }
+        "quieter" -> { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); "Diminuí o volume." }
         "volume" -> if (a.number !in 0..100) null else volume(a.number)
         "torch" -> torch(a.number == 1)
         "screenshot" -> screenshot()
@@ -146,7 +146,7 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
                 .putExtra(AlarmClock.EXTRA_MESSAGE, "JARVIS - Protocolo de despertar")
                 .putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, days)
                 .putExtra(AlarmClock.EXTRA_SKIP_UI, true))
-            "Protocolo de despertar ativado. Alarme diário às ${clock(a.hour, a.minute)} para garantir pelo menos oito horas."
+            "Protocolo de despertar ativado. Alarme diário às ${clock(a.hour, a.minute)}. Separei oito horas a partir do horário atual."
         }
         "stopwake" -> {
             activity.stopService(Intent(activity, JarvisWakeService::class.java))
@@ -183,7 +183,7 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
             .map { it.loadLabel(pm).toString() to it.activityInfo.packageName }
         val (label, id) = apps.firstOrNull { it.first.lowercase() == want } ?: apps.filter { it.first.lowercase().startsWith("$want ") }.minByOrNull { it.first.length } ?: return null
         go(pm.getLaunchIntentForPackage(id) ?: return null)
-        return "Opening $label."
+        return "Abrindo $label."
     }
 
     private fun key(code: Int) {
@@ -194,24 +194,24 @@ class CommandPlugin(private val activity: Activity) : Plugin(activity) {
     private fun volume(percent: Int): String {
         val most = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, (percent * most / 100.0).roundToInt().coerceAtLeast(if (percent > 0) 1 else 0), AudioManager.FLAG_SHOW_UI)
-        return if (percent == 0) "Muted." else "Volume $percent percent."
+        return if (percent == 0) "Som silenciado." else "Volume em $percent por cento."
     }
 
     private fun torch(on: Boolean): String {
         val cameras = activity.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-        val none = "This phone has no flashlight."
+        val none = "Este celular não tem lanterna."
         return try {
             val id = cameras.cameraIdList.firstOrNull { cameras.getCameraCharacteristics(it).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true } ?: return none
             cameras.setTorchMode(id, on)
-            if (on) "Flashlight on." else "Flashlight off."
+            if (on) "Lanterna ligada." else "Lanterna desligada."
         } catch (_: Exception) {
-            "The camera is busy, so I can't switch the flashlight."
+            "A câmera está ocupada. Não consegui controlar a lanterna."
         }
     }
 
     private fun screenshot(): String {
         val service = PilotService.on
-        if (service == null) return "Para capturar a tela, ative o serviço Piloto em Configurações do Android > Acessibilidade."
+        if (service == null) return "Para capturar a tela, ative o serviço Piloto em Configurações > Acessibilidade."
         val ok = if (android.os.Build.VERSION.SDK_INT >= 28) service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) else false
         return if (ok) "Captura de tela solicitada." else "O Android não permitiu capturar a tela agora."
     }
