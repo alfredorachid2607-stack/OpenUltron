@@ -50,7 +50,7 @@ it('keeps every setting reachable', () => {
     ['pc', ['Your PC answers with'], linked],
     ['voice', ['Language you speak', 'Male', 'Female', 'Speaking speed', 'Say “JARVIS” to start']],
     ['voice', ['Voice engine', 'Emma'], linked],
-    ['talk', ['Replies', 'Ultron calls you', 'Who made it']],
+    ['talk', ['Replies', 'JARVIS calls you', 'Who made it']],
     ['talk', ['ADHD mode'], linked],
     ['look', ['Neural orb', 'Web orb', 'Humanoid', 'aria-label="Violet"']],
     ['support', ['Supporter key', 'Support Ultron']],
