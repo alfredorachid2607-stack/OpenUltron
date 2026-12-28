@@ -7,6 +7,12 @@ on:
       - 'android/**'
       - 'frontend/**'
       - '.github/workflows/jarvis-android.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'frontend/**'
+      - '.github/workflows/jarvis-android.yml'
   workflow_dispatch:
 
 permissions:
