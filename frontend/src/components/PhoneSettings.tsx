@@ -193,7 +193,7 @@ export function PhoneSettings(p: Props) {
             </label>
             <Card>
               <Switch name="Say “JARVIS” to start" now="Use “Olá JARVIS”, “Ei JARVIS”, “OK JARVIS” or just “JARVIS”" on={s.wakeWord} onFlip={(on) => update({ wakeWord: on })} />
-              <Switch name="Hands-free wake listening" now="Keep the microphone ready while JARVIS is open. Android asks for microphone permission." on={s.autoListen} onFlip={(on) => p.onHandsFree ? p.onHandsFree(on) : update({ autoListen: on })} />
+              <Switch name="Hands-free wake listening" now="Keeps listening with the screen off. A permanent Android notification shows the microphone is active; tap it to stop. No extra permission app is needed." on={s.autoListen} onFlip={(on) => p.onHandsFree ? p.onHandsFree(on) : update({ autoListen: on })} />
             </Card>
           </>
         )}
