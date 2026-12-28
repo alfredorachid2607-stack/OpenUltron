@@ -91,7 +91,7 @@ class JarvisWakeService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(applicationInfo.icon)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("JARVIS está aguardando")
             .setContentText("Microfone ativo para ouvir “JARVIS”. Toque em Parar para desligar.")
             .setOngoing(true)
@@ -160,7 +160,7 @@ class JarvisWakeService : Service() {
         if (spoken.isBlank()) return
         val now = System.currentTimeMillis()
         val wake = Regex(
-            "^(?:(?:olá|ola|oi|ei|hey|ok|okay|alô|alo|acorda|acorde)[,!.?]?\\\\s+)*(?:jarvis|jarvish|jarviss|jarvises)\\\\b[,!.?]?\\\\s*(.*)$",
+            "^(?:(?:olá|ola|oi|ei|hey|ok|okay|alô|alo|acorda|acorde)[,!.?]?\\s+)*(?:jarvis|jarvish|jarviss|jarvises)\\b[,!.?]?\\s*(.*)$",
             RegexOption.IGNORE_CASE
         ).find(spoken)
         val command = when {
